@@ -62,7 +62,7 @@ YouBike 臺大公館校區（站點代碼 `500119*`）2026 年 8–9 月營運�
 
 10月台大微型及友愛接力 v2 請下載 `dist/files/10月台大微型及友愛接力v2.pptx`。
 
-10 月機器人流量報表請下載 `dist/files/機器人115.10_v2.xlsx`。
+雙北流量機器人報表可下載 [11 月 Excel](dist/files/機器人115.11.xlsx) 與 [10 月 Excel](dist/files/機器人115.10_v2.xlsx)。11 月日均借還量以完整 30 日計算，見車率與見位率涵蓋 9–11 月。
 
 VDS 任務來源與全責任區績效比較請下載 [Excel](https://hippop3c.github.io/monthly-report/files/VDS任務來源分析_2026年9月至10月_平日20萬以上_v1.xlsx)，全區比較位於「全責任區月比較」工作表。
 
