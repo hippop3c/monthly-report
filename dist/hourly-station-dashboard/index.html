@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="依日期、站點與天氣比較雙北 YouBike 每小時的在站車輛、綁車與借出用量。">
+  <title>雙北站點整點營運比較</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page masthead-inner">
+      <div>
+        <a class="home-link" href="../">月報總覽</a>
+        <h1>雙北站點整點營運比較</h1>
+      </div>
+      <div class="masthead-actions">
+        <button type="button" id="refresh" class="button button-on-dark">更新已發布資料</button>
+        <button type="button" id="upload" class="button button-on-dark">上傳表格</button>
+        <button type="button" id="download" class="button button-primary" disabled>下載 Excel</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page layout">
+    <section aria-label="查詢條件" class="panel controls">
+      <div id="source-status" class="source-status" aria-live="polite">正在載入已發布資料…</div>
+      <div class="filters">
+        <div class="field" id="city-field"></div>
+        <div class="field" id="district-field"></div>
+        <div class="field" id="station-field"></div>
+        <label class="field select-field">
+          <span>天氣</span>
+          <select id="weather">
+            <option value="all">不分好壞天氣</option>
+            <option value="good">只看好天氣</option>
+          </select>
+        </label>
+        <label class="field select-field">
+          <span>平假日</span>
+          <select id="day-type">
+            <option value="all">不分平假日</option>
+            <option value="weekday">平日</option>
+            <option value="holiday">假日</option>
+          </select>
+        </label>
+      </div>
+      <div class="period-section">
+        <div class="period-heading"><h2>比較期間</h2><button type="button" id="add-period" class="button button-secondary">新增期間</button></div>
+        <div id="periods" class="period-list"></div>
+      </div>
+      <div class="filter-footer">
+        <p class="help">好天氣依當日全市借出量判定，台北超過 20 萬次、新北超過 14 萬次，平假日同標準。</p>
+        <button type="button" id="calculate" class="button button-primary">套用篩選</button>
+      </div>
+    </section>
+
+    <section class="panel table-panel" aria-labelledby="table-title">
+      <div class="panel-heading">
+        <div><h2 id="table-title">每小時平均表</h2><p id="results-caption" aria-live="polite">等待資料載入</p></div>
+      </div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="24 小時結果，可橫向捲動">
+        <table id="results-table"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel chart-panel" aria-labelledby="inventory-title">
+      <div class="panel-heading">
+        <div><h2 id="inventory-title">整點車輛數</h2><p>在站可借車為實線，一般綁車為點線，兩項皆有數據時的總車輛為虛線。顏色區分期間。整點僅有部分場站回報時，該日整點不列入區域平均。</p></div>
+      </div>
+      <div class="chart" id="inventory-chart"></div>
+    </section>
+
+    <section class="panel chart-panel" aria-labelledby="usage-title">
+      <div class="panel-heading">
+        <div><h2 id="usage-title">每小時平均用量</h2><p>借出次數依借出小時統計。</p></div>
+      </div>
+      <div class="chart" id="usage-chart"></div>
+    </section>
+  </main>
+
+  <dialog id="upload-dialog" aria-labelledby="upload-title">
+    <form method="dialog" class="dialog-close"><button type="submit" value="cancel" aria-label="關閉">×</button></form>
+    <h2 id="upload-title">上傳營運表格</h2>
+    <p id="upload-help">上傳 VDS 整點車輛數或借出量表格。匯入資料僅儲存在目前瀏覽器。</p>
+    <div class="upload-fields">
+      <label class="field"><span>表格檔案</span><input id="file-input" type="file" accept=".xlsx,.xls,.csv" multiple aria-describedby="upload-help"></label>
+    </div>
+    <p id="upload-status" class="upload-status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button button-secondary" id="download-template">下載匯入範例</button>
+      <button type="button" class="button button-primary" id="confirm-upload">匯入並更新</button>
+    </div>
+  </dialog>
+</body>
+</html>

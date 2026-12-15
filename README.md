@@ -1,5 +1,7 @@
 # Monthly Report v2
 
+[雙北站點整點營運比較](https://hippop3c.github.io/monthly-report/hourly-station-dashboard/)可比較在站車輛、綁車、總車數及每小時借出用量。支援篩選、表格上傳、Excel 匯出與[資料更新](scripts/hourly-station-dashboard/README.md)。
+
 YouBike 臺大公館校區（站點代碼 `500119*`）2026 年 8–9 月營運指標與 ZZB 調度路線月報 v2。
 
 ## 內容
