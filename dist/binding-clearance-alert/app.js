@@ -28,6 +28,10 @@ const elements = {
 };
 
 const numberFormat = new Intl.NumberFormat("zh-TW");
+const emptyTitle = elements.emptyState.querySelector("h3");
+const emptyText = elements.emptyState.querySelector("p");
+const emptyIcon = elements.emptyState.querySelector(".empty-state__icon");
+const normalEmpty = [emptyTitle, emptyText, emptyIcon].map((node) => node.textContent);
 
 function formatDate(value, withYear = true) {
   const [year, month, day] = value.split("-");
@@ -102,7 +106,8 @@ function buildHistory(history) {
     if (entry.value > 0) value.classList.add("is-positive");
     if (index >= history.length - 2 && entry.value > 0) value.classList.add("is-alert");
     value.textContent = entry.value ?? "—";
-    value.title = `${formatDate(entry.date)}：${entry.value ?? "無資料"} 輛`;
+    const detail = entry.value == null ? "缺資料" : `${entry.value} 輛`;
+    value.title = `${formatDate(entry.date)}：${detail}`;
     const date = document.createElement("span");
     date.className = "history-day__date";
     date.textContent = formatDate(entry.date, false);
@@ -153,9 +158,30 @@ function updateDateButtons() {
 
 function render() {
   const rows = filteredRows();
-  renderMetrics(rows);
+  const dates = state.payload.dates;
+  const index = dates.indexOf(state.date);
+  const gaps = state.payload.meta.missingDates ?? {};
+  const missing = gaps[state.date];
+  const restarting = gaps[dates[index - 1]];
+  if (missing) {
+    for (const metric of [elements.stationCount, elements.bindingTotal, elements.longestStreak, elements.areaCount]) {
+      metric.textContent = "—";
+    }
+    emptyTitle.textContent = "當日缺資料";
+    emptyText.textContent = `${missing}，不計算當日最低綁車數及警示。連續天數自次日重新計算。`;
+    emptyIcon.textContent = "—";
+  } else {
+    renderMetrics(rows);
+    [emptyTitle.textContent, emptyText.textContent, emptyIcon.textContent] = normalEmpty;
+    if (restarting) {
+      emptyTitle.textContent = "今日重新計算連續天數";
+      emptyText.textContent = "前一天缺資料，最快從次日開始產生連續 2 天的警示。";
+      emptyIcon.textContent = "—";
+    }
+  }
   renderRows(rows);
-  elements.resultSummary.textContent = `${formatDate(state.date)}｜顯示 ${numberFormat.format(rows.length)} 個場站`;
+  const summary = missing ? "缺資料" : `顯示 ${numberFormat.format(rows.length)} 個場站`;
+  elements.resultSummary.textContent = `${formatDate(state.date)}｜${summary}`;
   elements.emptyState.hidden = rows.length !== 0;
   elements.resultBody.closest(".table-wrap").hidden = rows.length === 0;
   updateDateButtons();
@@ -214,7 +240,7 @@ function wireInteractions() {
 }
 
 async function initialize() {
-  const response = await fetch("./data/alerts.json");
+  const response = await fetch("./data/alerts.json", { cache: "no-cache" });
   if (!response.ok) throw new Error(`資料讀取失敗：${response.status}`);
   state.payload = await response.json();
   state.date = state.payload.dates.at(-1);
@@ -222,7 +248,8 @@ async function initialize() {
   [...state.payload.dates].reverse().forEach((date) => {
     const option = document.createElement("option");
     option.value = date;
-    option.textContent = formatDate(date);
+    option.textContent = state.payload.meta.missingDates?.[date]
+      ? `${formatDate(date, false)} 缺資料` : formatDate(date);
     elements.dateFilter.append(option);
   });
   elements.dateFilter.value = state.date;

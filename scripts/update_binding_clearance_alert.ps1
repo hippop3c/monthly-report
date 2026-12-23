@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$PrepareOnly)
 
 $ErrorActionPreference = 'Stop'
 
@@ -34,6 +34,9 @@ if ($latestSources.Count -ne 2) {
     throw "Expected two complete city files for $TargetDate; found $($latestSources.Count)."
 }
 foreach ($source in $latestSources) {
+    if ($source.snapshots -ne 48) {
+        throw "Expected 48 half-hour snapshots for $($source.city) on $TargetDate."
+    }
     $lastTimestamp = [datetime]$source.last_timestamp
     if ($lastTimestamp.ToString('HH:mm') -lt '23:30') {
         throw "The $($source.city) source for $TargetDate ends at $($source.last_timestamp)."
@@ -51,6 +54,10 @@ if ($built.meta.sourceEnd -ne $TargetDate) {
 }
 
 Copy-Item -LiteralPath $BuiltData -Destination $RepoData -Force
+if ($PrepareOnly) {
+    Write-Output "Binding monitor prepared through $TargetDate for verification."
+    return
+}
 
 $existingStaged = @(& git -C $Repo diff --cached --name-only)
 if ($LASTEXITCODE -ne 0) {
