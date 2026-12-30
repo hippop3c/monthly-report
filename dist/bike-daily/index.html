@@ -79,6 +79,26 @@ th:nth-child(1) .unit{display:none}td.time{padding-left:8px}body:not(.sum) td.ti
 th button:not(.set) i{display:none}
 }
 @media(max-width:365px){.sum .bike{font-size:11px}.sum td,.sum th{font-size:10px}td.time{padding-left:5px}.timeline .legend{gap:4px}.legend b{font-size:12px}}
+.dist{margin-top:16px;padding:15px 21px 12px}
+.dist .section{flex-wrap:wrap;gap:8px}.picks{gap:8px}.picks select,.dist input,.dist .action{font-size:13px;height:33px;border-radius:7px}
+.distLine{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;flex-wrap:wrap}
+#rule{color:var(--sub);font-size:12px;line-height:1.6}
+.exact{font-size:14px;display:flex;align-items:center;gap:8px;color:var(--sub);white-space:nowrap;flex-wrap:wrap}
+.exact .divider{height:17px;width:1px;background:var(--line);margin:0 3px}
+.exact b{font-size:21px;line-height:1;color:var(--t)}
+.exact input{width:69px;font-size:16px;font-weight:650;color:var(--ink);padding:0 5px 0 10px;text-align:center}.exact .action{color:var(--t);background:#eff9f7;border-color:#b3dbd7}
+.histwrap{overflow-x:auto;padding:4px 0 2px}#hist{display:flex;gap:3px;height:162px;align-items:stretch;position:relative;width:100%}
+#hist:before{content:"";position:absolute;inset:20px 0 25px;border-bottom:1px solid #cfdae7;background:repeating-linear-gradient(to top,#e9eef5 0px,#e9eef5 1px,transparent 1px,transparent 50%);pointer-events:none}
+.bucket{flex:1;min-width:42px;display:flex;flex-direction:column;align-items:center;justify-content:end;padding:0;position:relative;border-radius:6px}
+.bucket:last-child{min-width:58px}.bucket:hover:not(:disabled),.bucket:focus-visible{background:#eef6fa;outline-offset:-2px}
+.bucket em,.bucket small{font-style:normal;color:var(--sub);font-size:12px;line-height:20px;white-space:nowrap}
+.bucket em{height:20px;font-weight:600;color:#3c516b}.bucket small{height:25px;line-height:28px}
+.bucket i{width:66%;max-width:48px;background:#5083cc;border-radius:4px 4px 0 0}.bucket:first-child i{background:#a9b8cd}
+.bucket.ref i,.bucket.on i{background:var(--teal)}.bucket.ref em,.bucket.ref small,.bucket.on small,.bucket.on em{color:var(--t);font-weight:700}
+.bucket.on{background:#e0f4ef}.bucket:disabled{opacity:.63}
+#picked:not([hidden]){border-top:1px solid var(--line);padding-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:650;color:var(--t);font-size:14px}
+#unpick{font-size:13px;padding:4px;color:var(--t);font-weight:650}
+@media(max-width:670px){.dist{padding:12px 13px 9px;margin-top:12px}.dist .section h2{font-size:15px}.dist .muted{display:none}.dist .section{gap:7px}.picks{gap:5px}.picks select{font-size:12px;padding:0 3px;max-width:114px}.exact{font-size:13px;gap:5px}.exact input{width:54px;padding:0 4px;font-size:14px}.exact b{font-size:18px}.exact .action{font-size:12px;padding:0 6px}.exact .divider{margin:0 2px}.distLine{gap:6px;margin:9px 0 4px}#hist{height:144px}.bucket em,.bucket small{font-size:11px}.bucket{min-width:38px}}
 </style>
 </head>
 <body>
@@ -111,6 +131,15 @@ th button:not(.set) i{display:none}
   <div class="section"><div class="flex"><h2>每日借車分布</h2><span class="muted">點選長條查看當日，再點一次取消</span></div>
   <div class="legend"><span><i class="dot"></i>台北 <b id="s0"></b></span><span><i class="dot blue"></i>新北 <b id="s1"></b></span><span><i class="dot amber"></i>桃園 <b id="s2"></b></span></div></div>
   <div id="series" aria-label="各日期借車次數"></div><div class="tip" id="tip" hidden></div>
+ </section>
+ <section class="box dist" aria-label="借車次數分布">
+  <div class="section"><h2>借車次數分布 <span class="muted">（輛）</span></h2><div class="flex picks">
+   <select id="basis" aria-label="分布統計方式"><option value="day">單日借次</option><option value="sum">期間累計借次</option></select>
+   <select id="which" aria-label="分布統計城市"><option value="-1">三市合計</option><option value="0">台北借次</option><option value="1">新北借次</option><option value="2">桃園借次</option></select></div>
+  </div>
+  <div class="distLine"><div class="exact"><label for="times" id="exactLabel">單日借</label><input id="times" type="number" min="0" step="1" value="2" inputmode="numeric" aria-label="查詢借車次數"><span>次</span><span class="divider"></span><b id="exactN">—</b> 輛<button class="action" id="exactBtn">查看車號</button></div><span id="rule"></span></div>
+  <div class="histwrap"><div id="hist"></div></div>
+  <div id="picked" hidden><span id="pickedText"></span><button type="button" id="unpick">清除次數篩選 ×</button></div>
  </section>
  <section class="tablebox box">
   <div class="section"><div class="flex"><h2 id="tabtitle">每日明細</h2><span class="muted" id="hint">點選車號追蹤該車</span></div>
@@ -181,8 +210,107 @@ function hover(e){
 $('series').addEventListener('pointerover',hover);$('series').addEventListener('focusin',hover);
 for(const name of ['pointerleave','focusout'])$('series').addEventListener(name,()=>tip.hidden=true);
 window.addEventListener('scroll',()=>tip.hidden=true,{passive:true});
-$('series').onclick=e=>{let b=e.target.closest('.slot');if(b){let d=days[+b.dataset.i];period.value=period.value===d?'':d;run()}};
+$('series').onclick=e=>{let b=e.target.closest('.slot');if(b){let d=days[+b.dataset.i];period.value=period.value===d?'':d;pick=null;run()}};
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(chart,120)});
+
+const basis=$('basis'),which=$('which'),times=$('times');
+let pick=null,freq=[],buckets=[],oneDay=false;
+const areaName=()=>Number(which.value)<0?'三市':labels[+which.value];
+function within(a){return a>=pick.lo&&a<=pick.hi}
+function updateExact(){
+ const n=times.valueAsNumber,ok=Number.isInteger(n)&&n>=0&&n<=99999;
+ $('exactN').textContent=ok?fmt(freq[n]||0):'—';$('exactBtn').disabled=!ok||!freq[n];
+ document.querySelectorAll('.bucket').forEach((a,i)=>{const r=buckets[i];a.classList.toggle('ref',ok&&!pick&&n>=r.lo&&n<=r.hi)})
+}
+function distribution(){
+ const city=Number(which.value),daily=basis.value==='day',measure=daily?v:byBike;
+ const val=(z)=>city<0?measure[z*3]+measure[z*3+1]+measure[z*3+2]:measure[z*3+city];
+ const zero=zeros.checked&&!zeros.disabled;
+ freq=[];buckets=[];oneDay=filterSet.size===1;
+ let long=0;
+ if(daily){
+  const usedBits=new Uint32Array(N),large=new Set();
+  for(const z of rows){
+   const t=val(z);if(t===0&&!zero)continue;
+   const b=z%N,bit=1<<Math.min(t,21);
+   if(t<21){
+    if(usedBits[b]&bit)continue;
+    usedBits[b]|=bit;
+   }else{
+    if(!(usedBits[b]&bit)){usedBits[b]|=bit;long++}
+    const id=t*N+b;if(large.has(id))continue;large.add(id);
+   }
+   freq[t]=(freq[t]||0)+1
+  }
+ }else{
+  for(let b=0;b<N;b++)if(valid[b]){
+   const t=val(b);if(t===0&&!zero)continue;
+   freq[t]=(freq[t]||0)+1
+  }
+ }
+ let top=freq.length-1;
+ if(zero)buckets.push({lo:0,hi:0,num:freq[0]||0,name:'0 次'});
+ if(daily||top<=21){
+  for(let i=1;i<=Math.min(20,Math.max(top,5));i++)buckets.push({lo:i,hi:i,num:freq[i]||0,name:i+' 次'});
+  if(top>20)buckets.push({lo:21,hi:Infinity,num:daily?long:freq[21]||0,name:'21 次以上'})
+ }else{
+  let sum=0,target=0,end=1;
+  for(let i=1;i<=top;i++)target+=(freq[i]||0)*.99;
+  for(let i=1;i<=top;i++){sum+=freq[i]||0;if(sum>=target){end=i;break}}
+  const step=Math.max(2,Math.ceil(end/80)*5);
+  for(let lo=1;lo<=Math.min(step*16,top);lo+=step){
+   let n=0;for(let i=lo;i<lo+step;i++)n+=freq[i]||0;
+   buckets.push({lo,hi:lo+step-1,num:n,name:lo+'–'+(lo+step-1)})
+  }
+  if(top>step*16){
+   let n=0;for(let i=step*16+1;i<=top;i++)n+=freq[i]||0;
+   buckets.push({lo:step*16+1,hi:Infinity,num:n,name:(step*16+1)+'+'})
+  }
+ }
+ const peak=Math.max(1,...buckets.map(b=>b.num));
+ $('hist').style.minWidth=(buckets.length*(daily||top<=21?48:60))+'px';
+ $('hist').innerHTML=buckets.map((r,i)=>{
+  const on=pick&&pick.lo===r.lo&&pick.hi===r.hi;
+  const label=r.name+(r.name.includes('次')?'':' 次')+'，'+fmt(r.num)+' 輛';
+  return '<button data-j="'+i+'" aria-pressed="'+!!on+'" aria-label="'+label+'" class="bucket'+(on?' on':'')+'" '+(r.num?'':'disabled')+'><em>'+fmt(r.num)+'</em><i style="height:calc((100% - 45px) * '+(r.num/peak)+');min-height:'+(r.num?2:0)+'px"></i><small>'+r.name+'</small></button>'
+ }).join('');
+ $('exactLabel').textContent=daily?(oneDay?'當天借':'任一天借'):'期間共借';
+ $('rule').textContent=(daily&&!oneDay?'同一車號在每根柱子只計一次，可出現在不同柱。':'每輛車只計一次。')+'點選柱子查看車號。';
+ updateExact();$('picked').hidden=!pick;
+ if(pick){
+  const selected=new Uint8Array(N);
+  if(!daily)for(let b=0;b<N;b++)if(valid[b]&&within(val(b)))selected[b]=1;
+  const v2=new Uint8Array(N),u2=new Uint8Array(N),by2=new Uint32Array(N*3);
+  let m=0,c=0;
+  for(let i=0;i<rows.length;i++){
+   const z=rows[i],b=z%N;
+   if(daily?!within(val(z)):!selected[b])continue;
+   if(!v2[b])c++;v2[b]++;
+   const j=z*3,x=v[j],y=v[j+1],w=v[j+2];
+   if(x+y+w)u2[b]++;
+   const k=b*3;by2[k]+=x;by2[k+1]+=y;by2[k+2]+=w;
+   rows[m++]=z
+  }
+  rows.length=m;valid=v2;used=u2;byBike=by2;
+  const bucket=pick.lo===pick.hi?pick.lo+' 次':pick.hi===Infinity?pick.lo+' 次以上':pick.lo+'–'+pick.hi+' 次';
+  $('pickedText').textContent='下表顯示'+areaName()+(daily?'單日借 ':'期間共借 ')+bucket+'的車號，共 '+fmt(c)+' 輛'+(daily&&!oneDay&&summary?'，借次僅加總符合的日期':'');
+ }
+ if(summary){
+  rows=[];for(let b=0;b<N;b++)if(valid[b])rows.push(b)
+ }
+}
+function chooseBucket(lo,hi){
+ pick=pick&&lo===pick.lo&&hi===pick.hi?null:{lo,hi};
+ if(lo===hi)times.value=lo;
+ view(!!pick&&!oneDay);
+ if(pick)$('picked').scrollIntoView({block:'start',behavior:'instant'})
+}
+$('hist').onclick=e=>{const el=e.target.closest('.bucket');if(el){const r=buckets[Number(el.dataset.j)];chooseBucket(r.lo,r.hi)}};
+$('unpick').onclick=()=>{pick=null;view(false)};
+times.oninput=updateExact;times.onkeydown=e=>{if(e.key==='Enter')$('exactBtn').click()};
+$('exactBtn').onclick=()=>{const n=times.valueAsNumber;pick=null;chooseBucket(n,n)};
+basis.onchange=which.onchange=()=>{pick=null;run()};
+function clearDistribution(){pick=null;basis.value='day';which.value='-1';times.value=2}
 
 function run(){
  clearTimeout(searchTimer);searchTimer=0;p=0;tip.hidden=true;
@@ -199,7 +327,7 @@ function run(){
    if(loc==='all'?(t===0&&!zeros.checked):loc==='many'?c<2:!v[i+Number(loc)]) continue;
    r[0]+=a;r[1]+=f;r[2]+=g;
    if(keep){
-    if(!summary)rows.push(z);
+    rows.push(z);
     valid[b]++;count++;
     if(t){if(!used[b])active++;used[b]++}
     if(c>1)multi++;
@@ -209,7 +337,7 @@ function run(){
   if(keep){for(let j=0;j<3;j++)citySum[j]+=r[j]}
   dayTotals.push(r)
  }
- if(summary)for(let b of match)if(valid[b])rows.push(b);
+ distribution();
  const n=citySum[0]+citySum[1]+citySum[2];
  $('total').textContent=fmt(n);$('active').textContent=fmt(active);$('avg').textContent=count?(n/count).toFixed(2):'—';$('multi').textContent=fmt(multi);
  $('meanName').textContent=(zeros.checked&&loc==='all')?'每車日均借次':'有借用車日平均借次';
@@ -250,16 +378,16 @@ function render(){
 }
 $('heads').onclick=e=>{let el=e.target.closest('button');if(!el)return;const k=Number(el.dataset.k);dir=k===sortKey?-dir:k===1?1:-1;sortKey=k;order()};
 function view(on){summary=on;sortKey=on?5:0;dir=-1;run()}
-$('rows').onclick=e=>{const el=e.target.closest('.bike');if(!el)return;query.value=ids[Number(el.dataset.b)];view(false);window.scrollTo({top:0,behavior:'instant'})};
+$('rows').onclick=e=>{const el=e.target.closest('.bike');if(!el)return;pick=null;query.value=ids[Number(el.dataset.b)];view(false);window.scrollTo({top:0,behavior:'instant'})};
 $('daily').onclick=()=>view(false);$('bikes').onclick=()=>view(true);
 $('size').onchange=()=>{p=0;render()};
 for(const [key,fn] of Object.entries({prev:()=>p-1,next:()=>p+1,first:()=>0,last:()=>rows.length})){
  $(key).onclick=()=>{p=fn();render();$('tabtitle').scrollIntoView({block:'nearest'})}
 }
-query.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(run,180)};
+query.oninput=()=>{pick=null;clearTimeout(searchTimer);searchTimer=setTimeout(run,180)};
 query.onkeydown=e=>{if(e.key==='Enter')run()};
-period.onchange=place.onchange=zeros.onchange=run;
-$('clear').onclick=()=>{period.value='';query.value='';place.value='all';zeros.checked=true;view(false)};
+period.onchange=place.onchange=zeros.onchange=()=>{pick=null;run()};
+$('clear').onclick=()=>{clearDistribution();period.value='';query.value='';place.value='all';zeros.checked=true;view(false)};
 $('save').onclick=()=>{
  if(searchTimer)run()
  if(!rows.length)return;
