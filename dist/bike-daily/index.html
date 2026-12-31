@@ -148,6 +148,8 @@ dialog::backdrop{background:#0b233973}dialog .flex{margin-top:15px;justify-conte
 @media(max-width:920px){.reasonLabel{display:block}.reasonLabel small{display:block;margin-top:4px}.whyRow{grid-template-columns:46% 1fr 74px 56px;gap:6px}}
 @media(max-width:660px){#whyIntro{font-size:13px}.reasons .controls{justify-content:space-between}.reasons .controls .scope{width:auto}.reasons .controls select{max-width:150px}.reasonLabel small{font-size:11px}.whyRow{grid-template-columns:1fr 68px 50px;padding:9px 0;font-size:13px}.whyRow .track{grid-row:2;grid-column:1/-1;height:5px}}
 
+#whichHelp{color:#825202;background:#fff7e6;border-left:3px solid #e2a12b;padding:8px 12px}#poolText button{padding:0 3px;color:var(--n);font-weight:700;text-decoration:underline}#poolText{font-size:14px}
+
 </style>
 </head>
 <body>
@@ -169,7 +171,7 @@ dialog::backdrop{background:#0b233973}dialog .flex{margin-top:15px;justify-conte
    <button class="action primary" id="save"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>匯出 CSV</button>
   </div>
   <div class="under"><span>平日當天台北用量超過 20 萬次，且新北超過 16 萬次。依借車站所在縣市計次。</span>
-  <label class="check"><input type="checkbox" id="zeros" checked>納入三市當日零借次</label></div>
+  <label class="check"><input type="checkbox" id="zeros" checked>納入三市均無借車紀錄的車號</label></div>
  </section>
  <div class="cards" aria-live="polite">
   <div class="card"><p id="totalName">借車總次數</p><b id="total">—</b><span>次</span></div>
@@ -188,7 +190,7 @@ dialog::backdrop{background:#0b233973}dialog .flex{margin-top:15px;justify-conte
    <select id="which" aria-label="分布統計城市"><option value="-1">三市合計</option><option value="0">台北借次</option><option value="1">新北借次</option><option value="2">桃園借次</option></select></div>
   </div>
   <div class="distLine"><div class="exact"><label for="times" id="exactLabel">單日借</label><input id="times" type="number" min="0" step="1" value="2" inputmode="numeric" aria-label="查詢借車次數"><span>次</span><span class="divider"></span><b id="exactN">—</b> 輛<button class="action" id="exactBtn">查看車號</button></div><span id="rule"></span></div>
-  <div class="histwrap"><div id="hist"></div></div>
+  <p hidden class="caption" id="whichHelp"></p><div class="histwrap"><div id="hist"></div></div>
   <div id="picked" hidden><span id="pickedText"></span><button type="button" id="unpick">清除次數篩選 ×</button></div>
  </section>
  <dialog id="customDialog" aria-labelledby="dialogTitle">
@@ -214,8 +216,8 @@ dialog::backdrop{background:#0b233973}dialog .flex{margin-top:15px;justify-conte
   <div class="extraChoices" id="tripBtns"></div><div id="flowFoot" class="caption"></div>
  </section>
  <section class="box insight" aria-label="零借次原因">
-  <div class="section"><h2>零借次的車去了哪裡？</h2><span id="zeroPeriod" class="scope"></span></div>
-  <div class="metrics" id="zeroStats"></div>
+  <div class="section"><h2>沒有台北借車紀錄的車，在哪裡使用？</h2><span id="zeroPeriod" class="scope"></span></div>
+  <p id="poolText" class="caption"></p><div class="metrics" id="zeroStats"></div>
   <details id="facts"><summary id="factsTitle">查看零借次查核結果</summary>
    <div class="factsBody"><div><h3>三市零借次車輛的其他紀錄</h3><p id="evidence"></p><div class="extraChoices" id="evidBtns"></div></div><div id="statusExample"></div></div>
   </details>
@@ -425,16 +427,17 @@ category.onchange=()=>{clearGroup();pick=null;view(filterSet.size>1)};
 $('whyRows').onclick=groupAction;
 
 
-const groupLabels={goNT:'上午台北借、下午新北再借',goTY:'上午台北借、下午桃園再借',crossTrip:'台北借、新北還',low:'台北借 1–5 次',local:'其中只在台北借',alsoNT:'其中也在新北借',alsoTY:'其中也在桃園借',tpZero:'台北零借次',ntOnly:'台北零次、新北有借',tyOnly:'只在桃園借',allZero:'三市零借次',outside:'三市零次、新竹有借',dispatch:'三市零次、有調度紀錄',repair:'三市零次、有維修紀錄',failed:'三市零次、有借車失敗紀錄',other:'三市零次、有非營運站紀錄',unknown:'三市零次、尚無其他紀錄'};
+const groupLabels={goNT:'上午台北借、下午新北再借',goTY:'上午台北借、下午桃園再借',crossTrip:'台北借、新北還',low:'台北借 1–5 次',local:'其中只在台北借',alsoNT:'其中也在新北借',alsoTY:'其中也在桃園借',tpZero:'未在台北借出',ntOnly:'只在新北借',tyOnly:'只在桃園借',ntty:'新北和桃園都借過',allZero:'三市均無借車紀錄',outside:'三市零次、新竹有借',dispatch:'三市零次、有調度紀錄',repair:'三市零次、有維修紀錄',failed:'三市零次、有借車失敗紀錄',other:'三市零次、有非營運站紀錄',unknown:'三市零次、尚無其他紀錄'};
 for(const [k,label]of causes)groupLabels['why_'+k]=label;
 const flags={outside:1,dispatch:2,repair:4,failed:16,other:8};
 let focus='';
-function startStudy(){return {whyCount:0,overnight:0,resumed:0,incoming:0,repaired:0,moved:0,away:0,...Object.fromEntries(Object.keys(groupLabels).map(k=>[k,0]))}}
+function startStudy(){return {pool:0,whyCount:0,overnight:0,resumed:0,incoming:0,repaired:0,moved:0,away:0,...Object.fromEntries(Object.keys(groupLabels).map(k=>[k,0]))}}
 function collectStudy(st,z,a,f,g,t){
+ st.pool++;
  if(t<=5||(a&&a<=5))account(st,z,a,t);
  if(!a){
   st.tpZero++;
-  if(f)st.ntOnly++;else if(g)st.tyOnly++;else{
+  if(f&&g)st.ntty++;else if(f)st.ntOnly++;else if(g)st.tyOnly++;else{
    st.allZero++;
    const e=evidence[z]; if(!e){st.unknown++;return}
    if(e&1)st.outside++;if(e&2)st.dispatch++;if(e&4)st.repair++;if(e&8)st.other++;if(e&16)st.failed++
@@ -451,7 +454,8 @@ function inGroup(k,z,a,f,g,t){
  if(k==='alsoTY')return a&&a<=5&&g;
  if(k==='local')return a&&a<=5&&!f&&!g;
  if(k==='tpZero')return !a;
- if(k==='ntOnly')return !a&&f;
+ if(k==='ntOnly')return !a&&f&&!g;
+ if(k==='ntty')return !a&&f&&g;
  if(k==='tyOnly')return !a&&!f&&g;
  if(k==='allZero')return !t;
  if(k==='unknown')return !t&&!evidence[z];
@@ -473,7 +477,7 @@ function groupAction(e){
  focus=focus===b.dataset.group?'':b.dataset.group;place.value='all';zeros.checked=true;
  clearDistribution();view(false);if(focus)$('focusBar').scrollIntoView({block:'start'})
 }
-for(const key of ['lowStats','zeroStats','evidBtns','tripBtns'])$(key).onclick=groupAction;
+for(const key of ['lowStats','zeroStats','evidBtns','tripBtns','poolText'])$(key).onclick=groupAction;
 $('clearFocus').onclick=()=>{clearGroup();pick=null;view(filterSet.size>1)};
 function showStudy(st){
  drawCauses(st);
@@ -486,8 +490,16 @@ function showStudy(st){
   return btn(k)+groupLabels[k]+'<br><strong>'+fmt(dailyMean(val))+'</strong>輛'+(k===base?'':'<span>'+pct(val,denom)+'</span>')+'</button>'
  }
  $('lowStats').innerHTML=['low','local','alsoNT','alsoTY'].map(k=>tile(k,'low')).join('');
- $('zeroStats').innerHTML=['tpZero','ntOnly','tyOnly','allZero'].map(k=>tile(k,'tpZero')).join('');
+ const pool=st.pool;
+ $('poolText').innerHTML='全期曾借出的 <b>'+fmt(pool/count)+'</b> 個車號中，'+(count>1?'日均':'當日')+' <b>'+fmt(dailyMean(pool-st.tpZero))+' 輛</b>在台北借過，<button type="button" data-group="tpZero">'+fmt(dailyMean(st.tpZero))+' 輛</button>未在台北借出。以下依當天借車城市區分。';
+ $('zeroStats').innerHTML=['ntOnly','tyOnly','ntty','allZero'].map(k=>tile(k,'tpZero')).join('');
  $('focusBar').hidden=!focus;
+ const city=Number(which.value);
+ $('whichHelp').hidden=city<0;
+ if(city>=0){
+  const n=labels[city];
+  $('whichHelp').textContent=n+'借次只顯示在'+n+'借過的車。未在'+n+'借出，可能是當天在其他城市使用或未投放，無法由借車紀錄確認當地零借次車數。';
+ }
  if(focus){
  const whyMode=focus.startsWith('why_');
  const denom=whyMode?[...filterSet].filter(i=>verifiedDay[i]).length:count;
@@ -572,7 +584,7 @@ const histNum=n=>basis.value==='day'?dailyMean(n):n;
 const areaName=()=>Number(which.value)<0?'三市':labels[+which.value];
 function within(a){return a>=pick.lo&&a<=pick.hi}
 function updateExact(){
- const n=times.valueAsNumber,ok=Number.isInteger(n)&&n>=0&&n<=99999;
+ const n=times.valueAsNumber;if(n===0&&+which.value>=0){$('exactN').textContent='無法確認';$('exactBtn').disabled=true;document.querySelectorAll('.bucket').forEach(b=>b.classList.remove('ref'));return}const ok=Number.isInteger(n)&&n>=0&&n<=99999;
  $('exactN').textContent=ok?fmt(histNum(freq[n]||0)):'—';$('exactBtn').disabled=!ok||!freq[n];
  document.querySelectorAll('.bucket').forEach((a,i)=>{const r=buckets[i];a.classList.toggle('ref',ok&&!pick&&n>=r.lo&&n<=r.hi)})
 }
@@ -580,7 +592,7 @@ function distribution(){
  const city=Number(which.value),daily=basis.value==='day',measure=daily?v:byBike;
  const avgBike=basis.value==='mean';
  const val=z=>{let amount=city<0?measure[z*3]+measure[z*3+1]+measure[z*3+2]:measure[z*3+city];return avgBike?dailyMean(amount):amount};
- const zero=city>=0||(zeros.checked&&!zeros.disabled);
+ const zero=city<0&&zeros.checked&&!zeros.disabled;
  freq=[];buckets=[];oneDay=filterSet.size===1;
  let long=0;
  if(daily){
@@ -622,11 +634,11 @@ function distribution(){
   const label=r.name+(r.name.includes('次')?'':' 次')+'，'+fmt(r.num)+' 輛';
   return '<button data-j="'+i+'" aria-pressed="'+!!on+'" aria-label="'+label+'" class="bucket'+(on?' on':'')+'" '+(r.num?'':'disabled')+'><em>'+fmt(r.num)+'</em><i style="height:calc((100% - 45px) * '+(r.num/peak)+');min-height:'+(r.num?2:0)+'px"></i><small>'+r.name+'</small></button>'
  }).join('');
- $('distUnit').textContent=daily&&!oneDay?'（日均輛數）':'（輛）';
+ $('distUnit').textContent=(daily&&!oneDay?'（日均輛數）':'（輛）')+(city<0&&zero?'　0 次為三市均無借車紀錄，與投放數無關':'');
  $('exactLabel').textContent=daily?'當日借':avgBike?'日均借':'期間共借';
  $('exactN').previousElementSibling.textContent=daily&&!oneDay?'日均':'';
  $('exactN').previousElementSibling.classList.toggle('divider',!daily||oneDay);
- $('rule').textContent=(daily&&!oneDay?'各借次的每日車輛數 ÷ '+filterSet.size+' 天，無條件進位。':avgBike?'每輛車的借次 ÷ '+filterSet.size+' 天，進位後分組。':'每輛車只計一次。')+'點選柱子查看車號。';
+ $('rule').textContent=(daily&&!oneDay?'各借次的車日數 ÷ '+filterSet.size+' 天，無條件進位。':avgBike?'每輛車的借次 ÷ '+filterSet.size+' 天，進位後分組。':'每輛車只計一次。')+'點選柱子查看車號。';
  updateExact();$('picked').hidden=!pick;
  if(pick){
   const selected=new Uint8Array(N);
@@ -660,7 +672,7 @@ $('hist').onclick=e=>{const el=e.target.closest('.bucket');if(el){const r=bucket
 $('unpick').onclick=()=>{pick=null;view(filterSet.size>1)};
 times.oninput=updateExact;times.onkeydown=e=>{if(e.key==='Enter')$('exactBtn').click()};
 $('exactBtn').onclick=()=>{const n=times.valueAsNumber;pick=null;chooseBucket(n,n)};
-basis.onchange=which.onchange=()=>{pick=null;run()};
+basis.onchange=which.onchange=()=>{pick=null;if(+which.value>=0&&times.valueAsNumber===0)times.value=1;run()};
 function clearDistribution(){pick=null;basis.value='day';which.value='-1';times.value=2}
 
 function run(){
